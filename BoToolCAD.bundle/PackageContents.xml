@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ApplicationPackage SchemaVersion="1.0" AutodeskProduct="AutoCAD" ProductType="Application" Name="BoToolCAD" AppVersion="1.0.0" ProductCode="{6F1B2C7E-3A59-4E1D-9B0A-8C2D5E7F1A34}">
+  <Components>
+    <RuntimeRequirements OS="Win32|Win64" Platform="AutoCAD*"/>
+    <ComponentEntry AppName="BoToolCAD" AppType="Lisp" ModuleName="./Contents/BoToolCAD.lsp" PerDocument="True"/>
+    <ComponentEntry AppName="CoDim" AppType="Lisp" ModuleName="./Contents/tools/CoDim.lsp" PerDocument="True"/>
+  </Components>
+</ApplicationPackage>
