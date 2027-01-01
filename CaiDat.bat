@@ -4,7 +4,7 @@ set "DICH=%APPDATA%\Autodesk\ApplicationPlugins\BoToolCAD.bundle"
 if not exist "%NGUON%\PackageContents.xml" goto loi
 xcopy "%NGUON%" "%DICH%" /E /I /Y >nul
 if errorlevel 1 goto loi
-echo Da cai BoToolCAD. Dong AutoCAD, mo lai, go lenh BT.
+echo Da cai BoToolCAD. Dong AutoCAD, mo lai: co thanh nut BoToolCAD.
 pause
 exit /b 0
 :loi
