@@ -11,3 +11,4 @@
 - BoToolCAD v1.4.0, TienDo v1.1: bảng tiến độ nền trắng, mỗi bước có tiêu đề và chú thích.
 - BoToolCAD v1.4.1: bảng tiến độ đọc thêm thư mục _claude\bang-tien-do.
 - BoToolCAD v1.5.0: bảng gộp tab Tool và tab Tiến độ; hết mờ trên màn hình phóng to; sửa nút Cập nhật (ADODB.Stream Open); nút BT mở bảng mới.
+- BoToolCAD v1.6.0: tab Chat trong bảng tool (Gemini, khóa của người dùng): gõ hoặc nói bằng mic, gửi kèm màn hình/ảnh dán, xem mã rồi bấm Chạy, Lưu thành nút (nằm ở %APPDATA%\BoToolCAD\nut). CHƯA chạy trên Windows.

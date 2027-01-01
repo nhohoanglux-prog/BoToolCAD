@@ -1,4 +1,4 @@
-﻿# Bảng Bộ Tool AutoCAD: tab Tool (bấm để chạy lệnh) và tab Tiến độ (đọc viec\*.json).
+﻿# Bảng Bộ Tool AutoCAD: tab Tool (bấm để chạy lệnh), tab Tiến độ (đọc viec\*.json) và tab Chat (chat.ps1).
 param([switch]$KiemTra, [long]$Cua = 0)
 $ErrorActionPreference = 'Stop'
 $goc = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -50,6 +50,7 @@ Add-Type -Namespace BT -Name Win -MemberDefinition @"
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
 [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
 [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, string l);
+[DllImport("winmm.dll", CharSet=CharSet.Unicode)] public static extern int mciSendString(string c, System.Text.StringBuilder r, int n, IntPtr h);
 "@
 [void][BT.Win]::SetProcessDPIAware()   # không để Windows phóng ảnh cửa sổ (chữ mờ)
 $man = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
@@ -82,12 +83,15 @@ function Chu($co, $dam) {
 }
 
 # danh sách tool: tên tiếng Việt ở tools.json; tool mới chưa có trong đó vẫn hiện bằng tên lệnh
-$script:tool = @()
-try { $script:tool = @(Get-Content (Join-Path $goc 'tools.json') -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) } catch { }
-foreach ($l in @(Get-ChildItem (Join-Path $goc '..\tools') -Filter *.lsp -ErrorAction SilentlyContinue)) {
-  if ($l.BaseName -ne 'TienDo' -and -not ($script:tool | Where-Object { $_.lenh -eq $l.BaseName })) {
-    $script:tool += [pscustomobject]@{ lenh = $l.BaseName.ToUpper(); nhom = 'KHÁC'; ten = $l.BaseName; mota = ''; icon = '•' }
+function Nap-Tool {
+  $script:tool = @()
+  try { $script:tool = @(Get-Content (Join-Path $goc 'tools.json') -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) } catch { }
+  foreach ($l in @(Get-ChildItem (Join-Path $goc '..\tools') -Filter *.lsp -ErrorAction SilentlyContinue)) {
+    if ($l.BaseName -ne 'TienDo' -and -not ($script:tool | Where-Object { $_.lenh -eq $l.BaseName })) {
+      $script:tool += [pscustomobject]@{ lenh = $l.BaseName.ToUpper(); nhom = 'KHÁC'; ten = $l.BaseName; mota = ''; icon = '•' }
+    }
   }
+  $script:tool += @(Doc-Nut)   # nút lưu từ tab Chat
 }
 $ban = ''
 try { $ban = @(Get-Content (Join-Path $goc '..\capnhat.txt'))[0] } catch { }
@@ -151,6 +155,8 @@ $tim_o.Add_HandleCreated({ [void][BT.Win]::SendMessage($tim_o.Handle, 0x1501, [I
 $tim_o.Add_TextChanged({ $f.Invalidate() })
 
 $script:tab = 'tool'
+. (Join-Path $goc 'chat.ps1')
+Nap-Tool
 $script:vung = @()
 $script:ds = @()
 $f.Add_Paint({
@@ -196,13 +202,13 @@ $f.Add_Paint({
 
   Viet 'Bộ Tool AutoCAD' 18 $false '#111111' 16 10
   Bo '#f1f3f4' 16 $script:y $rong 36 9
-  $nua = ($rong - 6) / 2
+  $nua = ($rong - 6) / 3
   $i = 0
-  foreach ($th in @(@('tool', 'Tool'), @('td', 'Tiến độ'))) {
+  foreach ($th in @(@('tool', 'Tool'), @('td', 'Tiến độ'), @('chat', 'Chat'))) {
     $xTab = 19 + $i * $nua
     if ($script:tab -eq $th[0]) { Bo '#ffffff' $xTab ($script:y + 3) $nua 30 7 }
     $yGiu = $script:y; $script:y += 9
-    Viet $th[1] 10 $true $(if ($script:tab -eq $th[0]) { '#111111' } else { '#5f6368' }) ($xTab + $nua / 2 - $(if ($i) { 28 } else { 16 })) 0
+    Viet $th[1] 10 $true $(if ($script:tab -eq $th[0]) { '#111111' } else { '#5f6368' }) ($xTab + $nua / 2 - $(if ($i -eq 1) { 28 } else { 16 })) 0
     $script:y = $yGiu
     Vung $xTab $script:y $nua 36 "tab:$($th[0])"
     $i++
@@ -243,6 +249,7 @@ $f.Add_Paint({
     $f.AutoScrollMinSize = New-Object System.Drawing.Size(0, [int](($yChan + 54) * $script:tl))
     return
   }
+  if ($script:tab -eq 'chat') { Ve-Chat; return }
   $script:y += 6
   if (-not $script:ds.Count) { Viet 'Chưa có việc nào được ghi.' 11 $false '#111111'; return }
   $v = $script:ds[0]
@@ -313,7 +320,9 @@ $f.Add_MouseClick({
   foreach ($v in $script:vung) {
     if (-not $v[0].Contains($diem)) { continue }
     $loai, $gt = $v[1] -split ':', 2
-    if ($loai -eq 'tab') { $script:tab = $gt; $tim_o.Visible = ($gt -eq 'tool'); $f.AutoScrollPosition = New-Object System.Drawing.Point(0, 0); $f.Invalidate() }
+    if ($loai -eq 'tab') { $script:tab = $gt; $tim_o.Visible = ($gt -eq 'tool'); if ($gt -ne 'chat') { $chat_o.Visible = $false; $khoa_o.Visible = $false }; $f.AutoScrollPosition = New-Object System.Drawing.Point(0, 0); $f.Invalidate() }
+    elseif ($loai -eq 'chat') { Lam-Chat $gt }
+    elseif ($gt -like 'nut|*') { Chay-Nut $gt.Substring(4) }
     else { Chay-Lenh $gt }
     break
   }
@@ -328,7 +337,7 @@ $script:moc = (Get-Item $tep).LastWriteTimeUtc
 $dongHo.Add_Tick({
   $script:ds = @(Doc-Viec); $f.Invalidate()
   $nay = (Get-Item $tep -ErrorAction SilentlyContinue).LastWriteTimeUtc
-  if ($nay -and $nay -ne $script:moc) {   # vừa cập nhật: mở bản mới
+  if ($nay -and $nay -ne $script:moc -and -not $script:chat.thu -and -not $script:chat.task) {   # vừa cập nhật: mở bản mới
     $khoa.ReleaseMutex()
     Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -STA -ExecutionPolicy RemoteSigned -File `"$tep`" -Cua $([long]$acad)"
     $f.Close()
@@ -340,7 +349,7 @@ if ($script:ds.Count -and ((Get-Date) - $script:ds[0].luc).TotalMinutes -lt 10 -
 $dongHo.Start()
 $bam = New-Object System.Windows.Forms.Timer
 $bam.Interval = 400
-$bam.Add_Tick({ Bam-Cad })
+$bam.Add_Tick({ Bam-Cad; Kiem-Chat })
 $f.Add_Shown({ Bam-Cad; if ($acad -ne [IntPtr]::Zero) { [void][BT.Win]::SetForegroundWindow($acad) }; $bam.Start() })
 $tim = New-Object System.Windows.Forms.Timer
 $tim.Interval = 30000
