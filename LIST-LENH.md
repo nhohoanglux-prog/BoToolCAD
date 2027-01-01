@@ -6,6 +6,7 @@ Luật: trước mỗi việc CAD, tra bảng này. Có rồi thì DÙNG, không
 | Lệnh | Làm gì | Đã chạy trên AutoCAD thật? |
 |---|---|---|
 | CODIM | Đổi cỡ dim quét chọn, không đổi số đo | chưa |
+| BTTIENDO | Mở bảng tiến độ bên trái (tự mở khi bật CAD) | chưa |
 | VNIUNI | Đổi chữ VNI lỗi font sang Unicode + Arial | chưa |
 
 ## Script Claude chạy qua MCP / trong phiên (kho KienThucKienTruc)
