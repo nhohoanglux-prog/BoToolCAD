@@ -1,4 +1,4 @@
-﻿BoToolCAD 1.6.0 - cài vào AutoCAD (Windows), chỉ cài một lần
+﻿BoToolCAD 1.6.1 - cài vào AutoCAD (Windows), chỉ cài một lần
 
 1. Mở thư mục BoToolCAD, bấm đúp CaiDat.bat. Windows hỏi thì bấm "More info" > "Run anyway".
 2. Đóng AutoCAD rồi mở lại. Thấy thanh nút nhỏ tên BoToolCAD (kéo dán vào cạnh màn hình được).
