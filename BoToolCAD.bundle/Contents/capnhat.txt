@@ -1,0 +1,16 @@
+1.2.0
+file Contents/BoToolCAD.lsp
+file Contents/capnhat.txt
+file Contents/icons/BTCAPNHAT_16.bmp
+file Contents/icons/BTCAPNHAT_32.bmp
+file Contents/icons/BT_16.bmp
+file Contents/icons/BT_32.bmp
+file Contents/icons/CODIM_16.bmp
+file Contents/icons/CODIM_32.bmp
+file Contents/icons/TOOL_16.bmp
+file Contents/icons/TOOL_32.bmp
+file Contents/icons/VNIUNI_16.bmp
+file Contents/icons/VNIUNI_32.bmp
+file Contents/tools/CoDim.lsp
+file Contents/tools/VniUni.lsp
+file PackageContents.xml

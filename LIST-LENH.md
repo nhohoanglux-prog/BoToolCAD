@@ -2,7 +2,7 @@
 
 Luật: trước mỗi việc CAD, tra bảng này. Có rồi thì DÙNG, không viết lại. Chưa có mà việc sẽ lặp lại thì viết script có vòng lặp, chạy được rồi thêm 1 dòng vào đây. Việc phải suy nghĩ (bố trí, làm theo ref) thì Claude tự làm.
 
-## Lệnh bạn tự gõ trong AutoCAD (bộ BoToolCAD, gõ BT)
+## Lệnh bạn tự gõ trong AutoCAD (bộ BoToolCAD: bấm nút trên thanh, hoặc gõ BT)
 | Lệnh | Làm gì | Đã chạy trên AutoCAD thật? |
 |---|---|---|
 | CODIM | Đổi cỡ dim quét chọn, không đổi số đo | chưa |

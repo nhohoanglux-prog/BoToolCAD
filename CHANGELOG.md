@@ -5,3 +5,5 @@
 ## 01.01.2027
 - Thêm LIST-LENH.md: danh sách lệnh và script dùng lại (đỡ tốn token).
 - BoToolCAD v1.1.0, VniUni v1.0: lệnh VNIUNI, đổi chữ VNI lỗi font sang Unicode + Arial. CHƯA chạy trên AutoCAD thật.
+## 02.01.2027
+- BoToolCAD v1.2.0: thanh nút bấm có icon, bảng nút bấm, nút Cập nhật (BTCAPNHAT); file cũ chuyển vào _to_delete trong bundle. CHƯA chạy trên AutoCAD thật.

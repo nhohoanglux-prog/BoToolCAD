@@ -1,9 +1,7 @@
-﻿BoToolCAD 1.0.0 - cài vào AutoCAD (Windows)
+﻿BoToolCAD 1.2.0 - cài vào AutoCAD (Windows), chỉ cài một lần
 
-1. Giải nén cả file BoToolCAD.zip (chuột phải > Extract All).
-2. Bấm đúp CaiDat.bat. Windows hỏi thì bấm "More info" > "Run anyway".
-3. Đóng AutoCAD rồi mở lại.
-4. Gõ BT rồi Enter để mở bảng tool.
-5. Chọn CODIM, nhập cỡ chữ (hoặc M để lấy theo dim mẫu), quét dim, Enter.
-
-Cài bản mới: làm lại bước 1 đến 3, file mới đè file cũ.
+1. Mở thư mục BoToolCAD, bấm đúp CaiDat.bat. Windows hỏi thì bấm "More info" > "Run anyway".
+2. Đóng AutoCAD rồi mở lại. Thấy thanh nút nhỏ tên BoToolCAD (kéo dán vào cạnh màn hình được).
+3. Nếu AutoCAD hỏi về file chưa ký (unsigned), chọn "Always Load".
+4. Bấm nút bốn ô vuông để mở bảng tool, hoặc bấm thẳng icon từng tool.
+5. Có bản mới: bấm nút mũi tên tải về (Cập nhật).
