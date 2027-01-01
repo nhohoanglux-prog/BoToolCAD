@@ -1,4 +1,4 @@
-;;; BoToolCAD v1.6.0 (02.01.2027) - khung cua bo tool AutoCAD: thanh nut bam, bang tool, nut Cap nhat.
+;;; BoToolCAD v1.6.1 (02.01.2027) - khung cua bo tool AutoCAD: thanh nut bam, bang tool, nut Cap nhat.
 ;;; Lenh: BT (bang nut bam), BTCAPNHAT (cap nhat). Moi tool la 1 file trong tools\ va tu ghi ten vao *bt-tools*.
 (vl-load-com)
 
@@ -70,7 +70,8 @@
     (setq i (1+ i))
     (bt:nut tb i (car x) (cadr x)))
   (bt:nut tb (1+ i) "BTCAPNHAT" "Cap nhat BoToolCAD")
-  (vla-put-Visible tb :vlax-true))
+  (vla-put-Visible tb :vlax-true)
+  (vl-catch-all-apply 'vla-Dock (list tb 2))) ; dinh mep trai de luon thay nut
 
 ;; ---- bang nut bam ----
 (defun bt:dcl (/ path f i x)

@@ -35,7 +35,8 @@ if ($KiemTra) {   # tự kiểm: in ra những gì bảng sẽ hiện
 
 $moi = $false
 $khoa = New-Object System.Threading.Mutex($true, 'BoToolCAD-Bang2', [ref]$moi)
-if (-not $moi) { return }   # bảng đang mở rồi
+$goiMo = New-Object System.Threading.EventWaitHandle($false, 'AutoReset', 'BoToolCAD-Mo')
+if (-not $moi) { [void]$goiMo.Set(); return }   # bảng đang chạy: nhắn nó mở ra
 
 try {
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -117,18 +118,47 @@ $script:dangKeo = $false
 function Khung-Cad { $r = New-Object BT.Win+RECT; [void][BT.Win]::GetWindowRect($acad, [ref]$r); $r }
 function Bam-Cad {
   if ($acad -eq [IntPtr]::Zero -or $script:dangKeo) { return }
-  if (-not [BT.Win]::IsWindow($acad)) { $f.Close(); return }   # AutoCAD đã tắt
+  if (-not [BT.Win]::IsWindow($acad)) { $script:thoat = $true; $f.Close(); return }   # AutoCAD đã tắt
   [uint32]$truoc = 0
   [void][BT.Win]::GetWindowThreadProcessId([BT.Win]::GetForegroundWindow(), [ref]$truoc)
   $hien = -not [BT.Win]::IsIconic($acad) -and ($truoc -eq $acadPid -or $truoc -eq $PID)
-  [void][BT.Win]::ShowWindow($f.Handle, $(if ($hien) { 8 } else { 0 }))   # 8 = hiện mà không giành chuột phím
+  $cua = if ($script:thuNho) { $nho } else { $f }
+  [void][BT.Win]::ShowWindow($cua.Handle, $(if ($hien) { 8 } else { 0 }))   # 8 = hiện mà không giành chuột phím
   if (-not $hien) { return }
   $r = Khung-Cad
   $t = $script:tl
+  if ($script:thuNho) {
+    $cho = New-Object System.Drawing.Point([int]($r.L + $script:lech[0] * $t), [int]($r.T + $script:lech[1] * $t))
+    if ($nho.Location -ne $cho) { $nho.Location = $cho }
+    return
+  }
   $cao = [int][math]::Min($script:lech[3] * $t, [math]::Max(240, $r.B - $r.T - $script:lech[1] * $t - 60))
   $moiKhung = New-Object System.Drawing.Rectangle([int]($r.L + $script:lech[0] * $t), [int]($r.T + $script:lech[1] * $t), [int]($script:lech[2] * $t), $cao)
   if ($f.Bounds -ne $moiKhung) { $f.Bounds = $moiKhung }
 }
+# bấm X thì thu thành nút nhỏ "Bộ Tool" tại chỗ, bấm nút đó mở lại
+$script:thuNho = $false
+$script:thoat = $false
+$nho = New-Object System.Windows.Forms.Form
+$nho.FormBorderStyle = 'None'; $nho.TopMost = $true; $nho.ShowInTaskbar = $false; $nho.StartPosition = 'Manual'
+$nho.MinimumSize = New-Object System.Drawing.Size(1, 1)
+$nho.Size = New-Object System.Drawing.Size([int](96 * $script:tl), [int](34 * $script:tl))
+$nho.BackColor = Mau '#0b63ce'
+$nhan = New-Object System.Windows.Forms.Label
+$nhan.Text = 'Bộ Tool'; $nhan.Dock = 'Fill'; $nhan.TextAlign = 'MiddleCenter'; $nhan.Cursor = 'Hand'
+$nhan.ForeColor = Mau '#ffffff'; $nhan.Font = New-Object System.Drawing.Font('Segoe UI', 10, [System.Drawing.FontStyle]::Bold)
+$nho.Controls.Add($nhan)
+function Thu-Bang {
+  if ($script:chat.thu) { try { [void](Tat-Mic) } catch { } }   # đang thu thì bỏ
+  $script:thuNho = $true; $f.Hide(); $nho.Show(); Bam-Cad
+  [void][BT.Win]::SetForegroundWindow($acad)
+}
+function Mo-Bang { $script:thuNho = $false; $nho.Hide(); $f.Show(); Bam-Cad; $f.Invalidate() }
+$nhan.Add_Click({ Mo-Bang })
+$f.Add_FormClosing({
+  param($s, $e)
+  if (-not $script:thoat -and $acad -ne [IntPtr]::Zero -and $e.CloseReason -eq 'UserClosing') { $e.Cancel = $true; Thu-Bang }
+})
 $f.Add_ResizeBegin({ $script:dangKeo = $true })
 $f.Add_ResizeEnd({
   $script:dangKeo = $false
@@ -338,9 +368,9 @@ $dongHo.Add_Tick({
   $script:ds = @(Doc-Viec); $f.Invalidate()
   $nay = (Get-Item $tep -ErrorAction SilentlyContinue).LastWriteTimeUtc
   if ($nay -and $nay -ne $script:moc -and -not $script:chat.thu -and -not $script:chat.task) {   # vừa cập nhật: mở bản mới
-    $khoa.ReleaseMutex()
+    $khoa.ReleaseMutex(); $khoa.Dispose()
     Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -STA -ExecutionPolicy RemoteSigned -File `"$tep`" -Cua $([long]$acad)"
-    $f.Close()
+    $script:thoat = $true; $f.Close()
   }
 })
 $script:ds = @(Doc-Viec)
@@ -349,7 +379,7 @@ if ($script:ds.Count -and ((Get-Date) - $script:ds[0].luc).TotalMinutes -lt 10 -
 $dongHo.Start()
 $bam = New-Object System.Windows.Forms.Timer
 $bam.Interval = 400
-$bam.Add_Tick({ Bam-Cad; Kiem-Chat })
+$bam.Add_Tick({ if ($goiMo.WaitOne(0)) { Mo-Bang }; Bam-Cad; Kiem-Chat })
 $f.Add_Shown({ Bam-Cad; if ($acad -ne [IntPtr]::Zero) { [void][BT.Win]::SetForegroundWindow($acad) }; $bam.Start() })
 $tim = New-Object System.Windows.Forms.Timer
 $tim.Interval = 30000
