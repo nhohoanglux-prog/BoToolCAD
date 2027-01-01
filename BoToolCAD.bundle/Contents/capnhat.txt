@@ -1,4 +1,4 @@
-1.3.0
+1.4.0
 file Contents/BoToolCAD.lsp
 file Contents/capnhat.txt
 file Contents/icons/BTCAPNHAT_16.bmp
@@ -14,6 +14,10 @@ file Contents/icons/TOOL_32.bmp
 file Contents/icons/VNIUNI_16.bmp
 file Contents/icons/VNIUNI_32.bmp
 file Contents/tiendo/bang.ps1
+file Contents/tiendo/fonts/LICENSE.txt
+file Contents/tiendo/fonts/Montserrat-400.ttf
+file Contents/tiendo/fonts/Montserrat-600.ttf
+file Contents/tiendo/fonts/PlayfairDisplay-400.ttf
 file Contents/tools/CoDim.lsp
 file Contents/tools/TienDo.lsp
 file Contents/tools/VniUni.lsp

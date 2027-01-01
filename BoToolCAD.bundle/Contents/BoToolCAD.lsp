@@ -1,4 +1,4 @@
-;;; BoToolCAD v1.3.0 (02.01.2027) - khung cua bo tool AutoCAD: thanh nut bam, bang tool, nut Cap nhat.
+;;; BoToolCAD v1.4.0 (02.01.2027) - khung cua bo tool AutoCAD: thanh nut bam, bang tool, nut Cap nhat.
 ;;; Lenh: BT (bang nut bam), BTCAPNHAT (cap nhat). Moi tool la 1 file trong tools\ va tu ghi ten vao *bt-tools*.
 (vl-load-com)
 
