@@ -3,7 +3,7 @@
 Chạy: python3 dong_goi.py [thư_mục_xuất]. Thêm tool: bỏ file .lsp vào Contents/tools, tăng VER, thêm CHANGELOG, chạy lại."""
 import os, re, sys, glob, zipfile
 import xml.dom.minidom
-VER = '1.5.0'
+VER = '1.6.0'
 d = os.path.dirname(os.path.abspath(__file__)); b = os.path.join(d, 'BoToolCAD.bundle')
 khung = open(os.path.join(b, 'Contents', 'BoToolCAD.lsp'), encoding='ascii').read()
 assert 'BoToolCAD v%s ' % VER in khung, 'đổi số phiên bản trong BoToolCAD.lsp'

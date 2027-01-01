@@ -7,6 +7,7 @@ Luật: trước mỗi việc CAD, tra bảng này. Có rồi thì DÙNG, không
 |---|---|---|
 | CODIM | Đổi cỡ dim quét chọn, không đổi số đo | chưa |
 | BTTIENDO | Mở bảng tiến độ bên trái (tự mở khi bật CAD) | chưa |
+| BT, tab Chat | Gõ hoặc nói (mic) việc cần làm, Gemini viết lệnh, bấm Chạy; Lưu thành nút | chưa |
 | VNIUNI | Đổi chữ VNI lỗi font sang Unicode + Arial | chưa |
 
 ## Script Claude chạy qua MCP / trong phiên (kho KienThucKienTruc)
