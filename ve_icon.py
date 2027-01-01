@@ -17,7 +17,9 @@ def capnhat(g): # mũi tên tải về
     g.rectangle([13, 3, 18, 17], fill=XANH); g.polygon([(6, 15), (25, 15), (15, 25)], fill=XANH); g.rectangle([4, 27, 27, 29], fill=DEN)
 def tool(g):   # mặc định cho tool chưa có icon
     g.ellipse([6, 6, 25, 25], outline=CAM, width=4)
-VE = {'BT': bang, 'CODIM': codim, 'VNIUNI': vniuni, 'BTCAPNHAT': capnhat, 'TOOL': tool}
+def tiendo(g): # 3 thanh tien do
+    for y, w, c in ((5, 26, XANH), (13, 17, XANH), (21, 9, CAM)): g.rectangle([3, y, 3+w, y+5], fill=c)
+VE = {'BTTIENDO': tiendo, 'BT': bang, 'CODIM': codim, 'VNIUNI': vniuni, 'BTCAPNHAT': capnhat, 'TOOL': tool}
 os.makedirs(d, exist_ok=True)
 for ten, ve in VE.items():
     im = Image.new('RGB', (32, 32), (192, 192, 192)); ve(ImageDraw.Draw(im))
