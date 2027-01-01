@@ -6,4 +6,4 @@ Bộ Tool AutoCAD của Phúc. Cài: tải `BoToolCAD.zip`, giải nén, bấm `
 |---|---|
 | `BT` / `BOTOOLCAD` | Mở bảng tool |
 | `CODIM` | Đổi cỡ dim đã vẽ (quét chọn), giữ số đo, không phải dim lại |
-| `BTCAPNHAT` | Cập nhật bộ tool (kho riêng tư thì lấy từ bản clone GitHub Desktop ở `Documents\GitHub\BoToolCAD`) |
+| `BTCAPNHAT` | Cập nhật bộ tool (không tải được thì lấy từ bản clone GitHub Desktop ở `Documents\GitHub\BoToolCAD`) |
