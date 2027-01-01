@@ -8,3 +8,4 @@
 ## 02.01.2027
 - BoToolCAD v1.2.0: thanh nút bấm có icon, bảng nút bấm, nút Cập nhật (BTCAPNHAT); file cũ chuyển vào _to_delete trong bundle. CHƯA chạy trên AutoCAD thật.
 - BoToolCAD v1.3.0, TienDo v1.0: bảng tiến độ tự mở cùng AutoCAD, bám mép trái cửa sổ CAD, nút BTTIENDO. CHƯA chạy trên AutoCAD thật.
+- BoToolCAD v1.4.0, TienDo v1.1: bảng tiến độ nền trắng, mỗi bước có tiêu đề và chú thích.

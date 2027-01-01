@@ -54,14 +54,29 @@ if (-not [BT.Win]::IsWindow($acad)) {
 [uint32]$acadPid = 0
 if ($acad -ne [IntPtr]::Zero) { [void][BT.Win]::GetWindowThreadProcessId($acad, [ref]$acadPid) }
 function Mau($h) { [System.Drawing.ColorTranslator]::FromHtml($h) }
-function Chu($co, $dam) { New-Object System.Drawing.Font('Segoe UI', $co, $(if ($dam) { [System.Drawing.FontStyle]::Bold } else { [System.Drawing.FontStyle]::Regular })) }
+# phông của web kiến trúc: Playfair Display (chữ to), Montserrat (nội dung); thiếu file thì dùng Segoe UI
+$script:phong = @{}
+foreach ($t in @(@('thuong', 'Montserrat-400'), @('dam', 'Montserrat-600'), @('tieude', 'PlayfairDisplay-400'))) {
+  try {
+    $kho = New-Object System.Drawing.Text.PrivateFontCollection
+    $kho.AddFontFile((Join-Path $goc "fonts\$($t[1]).ttf"))
+    $script:phong[$t[0]] = @{ kho = $kho; ho = $kho.Families[0] }
+  } catch { }
+}
+function Chu($co, $dam) {
+  $p = $script:phong[$(if ($co -ge 13) { 'tieude' } elseif ($dam) { 'dam' } else { 'thuong' })]
+  if (-not $p) { return New-Object System.Drawing.Font('Segoe UI', $co) }
+  foreach ($k in 'Regular', 'Bold') {
+    if ($p.ho.IsStyleAvailable([System.Drawing.FontStyle]$k)) { return New-Object System.Drawing.Font($p.ho, [single]$co, [System.Drawing.FontStyle]$k) }
+  }
+}
 
 $f = New-Object System.Windows.Forms.Form
 $f.Text = 'Claude đang làm'
 $f.FormBorderStyle = 'SizableToolWindow'
 $f.TopMost = $true
 $f.StartPosition = 'Manual'
-$f.BackColor = Mau '#22272e'
+$f.BackColor = Mau '#ffffff'
 $f.Size = New-Object System.Drawing.Size(320, 680)
 $f.Location = New-Object System.Drawing.Point(60, 170)
 $f.AutoScroll = $true
@@ -71,7 +86,7 @@ $f.GetType().GetProperty('DoubleBuffered', [Reflection.BindingFlags]'Instance,No
 $luu = Join-Path $env:APPDATA 'BoToolCAD'
 [void](New-Item -ItemType Directory -Force $luu)
 $viTri = Join-Path $luu 'tiendo-vitri.txt'
-$script:lech = @(60, 190, 320, 620)
+$script:lech = @(60, 190, 360, 760)
 if (Test-Path $viTri) { $p = @((Get-Content $viTri) -split ',' | ForEach-Object { [int]$_ }); if ($p.Count -eq 4) { $script:lech = $p } }
 $script:dangKeo = $false
 function Khung-Cad { $r = New-Object BT.Win+RECT; [void][BT.Win]::GetWindowRect($acad, [ref]$r); $r }
@@ -103,56 +118,86 @@ $f.Add_Paint({
   $g.TranslateTransform(0, $f.AutoScrollPosition.Y)
   $rong = $f.ClientSize.Width - 32
   $script:y = 14
-  $co = [System.Windows.Forms.TextFormatFlags]'WordBreak,NoPrefix'
+  $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
   function Viet($t, $coChu, $dam, $mau, $x = 16, $sau = 4) {
     $font = Chu $coChu $dam
-    $kich = New-Object System.Drawing.Size(($rong - ($x - 16)), 2000)
-    $h = [System.Windows.Forms.TextRenderer]::MeasureText($g, [string]$t, $font, $kich, $co).Height
-    $o = New-Object System.Drawing.Rectangle($x, ($script:y + [int]$g.Transform.OffsetY), $kich.Width, $h)
-    [System.Windows.Forms.TextRenderer]::DrawText($g, [string]$t, $font, $o, (Mau $mau), $co)
+    $rongChu = [int]($rong - ($x - 16))
+    $h = [int][math]::Ceiling($g.MeasureString([string]$t, $font, $rongChu).Height)
+    $but = New-Object System.Drawing.SolidBrush (Mau $mau)
+    $g.DrawString([string]$t, $font, $but, (New-Object System.Drawing.RectangleF($x, $script:y, $rongChu, ($h + 2))))
+    $but.Dispose()
     $script:y += $h + $sau
     $font.Dispose()
   }
-  if (-not $script:ds.Count) { Viet 'Chưa có việc nào được ghi.' 11 $false '#dfe5ec'; return }
+  function Cao($t, $coChu, $dam, $x) {
+    $font = Chu $coChu $dam
+    $h = [int][math]::Ceiling($g.MeasureString([string]$t, $font, [int]($rong - ($x - 16))).Height)
+    $font.Dispose(); $h
+  }
+  function To($mau, $x, $y, $w, $h) {
+    $but = New-Object System.Drawing.SolidBrush (Mau $mau)
+    $g.FillRectangle($but, $x, $y, $w, $h); $but.Dispose()
+  }
+  if (-not $script:ds.Count) { Viet 'Chưa có việc nào được ghi.' 11 $false '#111111'; return }
   $v = $script:ds[0]
   $buoc = @($v.buoc)
   $xong = @($buoc | Where-Object tt -eq 'xong').Count
   $pt = if ($buoc.Count) { [int][math]::Floor(100 * $xong / $buoc.Count) } else { 0 }
   $phut = [int]((Get-Date) - $v.luc).TotalMinutes
-  Viet $v.viec 12 $true '#dfe5ec'
-  $tt = if ($xong -eq $buoc.Count) { 'Đã xong' } elseif ($v.cho) { "Đang chờ bạn: $($v.cho)" } elseif ($v.conLaiPhut) { "Đang làm · còn khoảng $($v.conLaiPhut) phút (ước tính)" } else { 'Đang làm' }
-  Viet $tt 9 $false $(if ($v.cho) { '#ffb000' } else { '#98a2ad' })
-  $script:y += 6
-  Viet "$pt%" 30 $true '#4cc9f0'
-  $yy = $script:y + [int]$g.Transform.OffsetY
-  $nen = New-Object System.Drawing.SolidBrush (Mau '#3a414a'); $g.ResetTransform(); $g.FillRectangle($nen, 16, $yy, $rong, 7)
-  $xanh = New-Object System.Drawing.SolidBrush (Mau '#4cc9f0'); $g.FillRectangle($xanh, 16, $yy, [int]($rong * $pt / 100), 7)
-  $nen.Dispose(); $xanh.Dispose(); $g.TranslateTransform(0, $f.AutoScrollPosition.Y)
-  $script:y += 16
-  Viet "Xong $xong / $($buoc.Count) bước · còn $($buoc.Count - $xong)" 9 $false '#98a2ad'
-  foreach ($nhom in @(@('xong', 'Đã xong', '✓', '#7d8793'), @('dang', 'Đang làm', '▶', '#4cc9f0'), @('cho', 'Sắp làm', '○', '#dfe5ec'))) {
+  $toanBo = $f.ClientSize.Width
+  Viet 'VIỆC ĐANG LÀM' 8.5 $false '#80868b' 16 2
+  Viet $v.viec 16 $false '#111111' 16 4
+  if ($v.mota) { Viet $v.mota 9.5 $false '#5f6368' 16 8 }
+  if ($v.tep) { Viet 'TỆP ĐANG LÀM' 8.5 $true '#80868b' 16 2; Viet $v.tep 10 $true '#111111' }
+  if ($v.cho) { Viet "Đang chờ bạn: $($v.cho)" 9.5 $true '#a15c00' }
+  $script:y += 4
+  $dau = $script:y
+  $font = Chu 24 $false
+  $rongSo = [int]$g.MeasureString("$pt%", $font).Width
+  $font.Dispose()
+  Viet "$pt%" 24 $false '#111111' 16 0
+  $duoi = $script:y
+  $script:y = $dau + 14
+  $con = if ($xong -lt $buoc.Count -and $v.conLaiPhut) { " · còn khoảng $($v.conLaiPhut) phút (ước tính)" } else { '' }
+  Viet "xong $xong / $($buoc.Count) bước$con" 9.5 $false '#5f6368' (22 + $rongSo) 0
+  $script:y = [math]::Max($duoi, $script:y) + 6
+  To '#eceff1' 16 $script:y $rong 6
+  To '#0b63ce' 16 $script:y ([int]($rong * $pt / 100)) 6
+  $script:y += 20
+  To '#e5e7eb' 0 $script:y $toanBo 1
+  $script:y += 4
+  foreach ($nhom in @(@('xong', 'ĐÃ XONG', '✓', '#1a7f37'), @('dang', 'ĐANG LÀM', '▶', '#0b63ce'), @('cho', 'SẮP LÀM', '○', '#9aa0a6'))) {
     $l = @($buoc | Where-Object tt -eq $nhom[0])
     if (-not $l.Count) { continue }
-    $script:y += 10
-    Viet $nhom[1] 8.5 $true '#98a2ad'
+    $script:y += 12
+    Viet $nhom[1] 8.5 $true '#80868b' 16 4
     foreach ($b in $l) {
+      if ($nhom[0] -eq 'dang') {
+        $hNen = (Cao $b.ten 11 $true 40) + 16
+        if ($b.ghi) { $hNen += (Cao $b.ghi 9.5 $false 40) + 2 }
+        To '#eef5fd' 0 $script:y $toanBo $hNen
+      }
+      $script:y += 7
       $dau = $script:y
       Viet $nhom[2] 10 $false $nhom[3] 16 0
       $script:y = $dau
-      Viet $b.ten 10.5 ($nhom[0] -eq 'dang') $(if ($nhom[0] -eq 'xong') { '#7d8793' } else { '#dfe5ec' }) 40 7
+      Viet $b.ten 11 $true '#111111' 40 2
+      if ($b.ghi) { Viet $b.ghi 9.5 $false '#5f6368' 40 0 }
+      $script:y += 7
     }
   }
-  $script:y += 14
-  if ($v.vuaThem) { Viet 'Vừa thêm vào bản vẽ' 8.5 $true '#98a2ad'; Viet $v.vuaThem 9.5 $false '#dfe5ec' }
-  $script:y += 6
-  $cu = $phut -ge 10 -and $xong -lt $buoc.Count
-  Viet ("Cập nhật {0:HH:mm} ({1} phút trước){2}" -f $v.luc, $phut, $(if ($cu) { '. Lâu chưa có tin, có thể đã dừng.' } else { '' })) 8.5 $false $(if ($cu) { '#ffb000' } else { '#7d8793' })
+  $script:y += 10
+  To '#e5e7eb' 0 $script:y $toanBo 1
+  $script:y += 10
+  if ($v.vuaThem) { Viet 'Vừa thêm vào bản vẽ' 8.5 $true '#80868b' 16 2; Viet $v.vuaThem 9.5 $false '#111111' 16 8 }
+  $cu = $phut -ge 10 -and $xong -lt $buoc.Count -and -not $v.cho
+  Viet ("Cập nhật {0:HH:mm} ({1} phút trước){2}" -f $v.luc, $phut, $(if ($cu) { '. Lâu chưa có tin, có thể đã dừng.' } else { '' })) 8.5 $false $(if ($cu) { '#a15c00' } else { '#80868b' })
   if ($script:ds.Count -gt 1) {
     $script:y += 10
-    Viet 'Việc khác' 8.5 $true '#98a2ad'
+    Viet 'VIỆC KHÁC' 8.5 $true '#80868b'
     foreach ($k in $script:ds[1..([math]::Min(4, $script:ds.Count - 1))]) {
       $n = @($k.buoc).Count; $x = @($k.buoc | Where-Object tt -eq 'xong').Count
-      Viet "$($k.viec): $x/$n bước" 9 $false '#98a2ad'
+      Viet "$($k.viec): xong $x/$n bước" 9 $false '#5f6368'
     }
   }
   $f.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($script:y + 10))
