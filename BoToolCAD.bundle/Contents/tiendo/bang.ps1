@@ -6,8 +6,10 @@ function Tim-ThuMuc {
   foreach ($o in [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady }) {
     $g = $o.RootDirectory.FullName
     foreach ($d in @($g) + @(Get-ChildItem $g -Directory -ErrorAction SilentlyContinue | ForEach-Object FullName)) {
-      $p = Join-Path $d '_bang-tien-do\viec'
-      if (Test-Path $p -ErrorAction SilentlyContinue) { $p }
+      foreach ($con in '_claude\bang-tien-do\viec', '_bang-tien-do\viec') {
+        $p = Join-Path $d $con
+        if (Test-Path $p -ErrorAction SilentlyContinue) { $p }
+      }
     }
   }
 }
