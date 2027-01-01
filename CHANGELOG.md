@@ -3,4 +3,5 @@
 - BoToolCAD v1.0.0: bảng tool (lệnh BT), tự nạp khi mở AutoCAD, file cài CaiDat.bat.
 - CoDim v1.0: lệnh CODIM, đổi cỡ dim quét chọn.
 ## 01.01.2027
+- Thêm LIST-LENH.md: danh sách lệnh và script dùng lại (đỡ tốn token).
 - BoToolCAD v1.1.0, VniUni v1.0: lệnh VNIUNI, đổi chữ VNI lỗi font sang Unicode + Arial. CHƯA chạy trên AutoCAD thật.
