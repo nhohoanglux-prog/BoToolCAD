@@ -1,4 +1,4 @@
-;;; BoToolCAD v1.4.1 (02.01.2027) - khung cua bo tool AutoCAD: thanh nut bam, bang tool, nut Cap nhat.
+;;; BoToolCAD v1.5.0 (02.01.2027) - khung cua bo tool AutoCAD: thanh nut bam, bang tool, nut Cap nhat.
 ;;; Lenh: BT (bang nut bam), BTCAPNHAT (cap nhat). Moi tool la 1 file trong tools\ va tu ghi ten vao *bt-tools*.
 (vl-load-com)
 
@@ -89,7 +89,12 @@
       (close f)
       path)))
 
-(defun c:BT (/ path id i x r)
+(defun c:BT ()
+  (if c:BTTIENDO (c:BTTIENDO) (bt:bang-cu))
+  (princ))
+
+;; bang cu (hop thoai), dung khi thieu bang moi
+(defun bt:bang-cu (/ path id i x r)
   (if (and (setq path (bt:dcl))
            (> (setq id (load_dialog path)) 0))
     (progn
@@ -128,7 +133,7 @@
            (progn
              (setq st (vlax-create-object "ADODB.Stream"))
              (vlax-put-property st 'Type 1)
-             (vlax-invoke-method st 'Open)
+             (vlax-invoke st 'Open) ; vlax-invoke-method bao thieu tham so
              (vlax-invoke-method st 'Write (vlax-get-property req 'ResponseBody))
              (vlax-invoke-method st 'SaveToFile dich 2)
              (vlax-invoke-method st 'Close)

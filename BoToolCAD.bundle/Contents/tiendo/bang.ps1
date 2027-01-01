@@ -1,6 +1,7 @@
-﻿# Bảng tiến độ cạnh AutoCAD (mẫu A). Chỉ ĐỌC file viec\*.json, không đụng AutoCAD hay DWG.
+﻿# Bảng Bộ Tool AutoCAD: tab Tool (bấm để chạy lệnh) và tab Tiến độ (đọc viec\*.json).
 param([switch]$KiemTra, [long]$Cua = 0)
 $ErrorActionPreference = 'Stop'
+$goc = Split-Path -Parent $MyInvocation.MyCommand.Path
 # Trạng thái nằm ở thư mục _bang-tien-do\viec, đặt ở gốc ổ đĩa hoặc trong một thư mục cấp 1.
 function Tim-ThuMuc {
   foreach ($o in [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady }) {
@@ -33,7 +34,7 @@ if ($KiemTra) {   # tự kiểm: in ra những gì bảng sẽ hiện
 }
 
 $moi = $false
-$khoa = New-Object System.Threading.Mutex($true, 'BoToolCAD-BangTienDo', [ref]$moi)
+$khoa = New-Object System.Threading.Mutex($true, 'BoToolCAD-Bang2', [ref]$moi)
 if (-not $moi) { return }   # bảng đang mở rồi
 
 try {
@@ -47,7 +48,12 @@ Add-Type -Namespace BT -Name Win -MemberDefinition @"
 [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint id);
 [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c);
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, string l);
 "@
+[void][BT.Win]::SetProcessDPIAware()   # không để Windows phóng ảnh cửa sổ (chữ mờ)
+$man = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
+$script:tl = $man.DpiX / 96; $man.Dispose()   # tỉ lệ màn hình; mọi toạ độ trong bảng tính theo 100%
 $acad = [IntPtr]$Cua
 if (-not [BT.Win]::IsWindow($acad)) {
   $p = Get-Process acad -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
@@ -66,20 +72,33 @@ foreach ($t in @(@('thuong', 'Montserrat-400'), @('dam', 'Montserrat-600'), @('t
   } catch { }
 }
 function Chu($co, $dam) {
+  $px = [single]($co * 96 / 72)
+  $dv = [System.Drawing.GraphicsUnit]::Pixel
   $p = $script:phong[$(if ($co -ge 13) { 'tieude' } elseif ($dam) { 'dam' } else { 'thuong' })]
-  if (-not $p) { return New-Object System.Drawing.Font('Segoe UI', $co) }
+  if (-not $p) { return New-Object System.Drawing.Font('Segoe UI', $px, [System.Drawing.FontStyle]::Regular, $dv) }
   foreach ($k in 'Regular', 'Bold') {
-    if ($p.ho.IsStyleAvailable([System.Drawing.FontStyle]$k)) { return New-Object System.Drawing.Font($p.ho, [single]$co, [System.Drawing.FontStyle]$k) }
+    if ($p.ho.IsStyleAvailable([System.Drawing.FontStyle]$k)) { return New-Object System.Drawing.Font($p.ho, $px, [System.Drawing.FontStyle]$k, $dv) }
   }
 }
 
+# danh sách tool: tên tiếng Việt ở tools.json; tool mới chưa có trong đó vẫn hiện bằng tên lệnh
+$script:tool = @()
+try { $script:tool = @(Get-Content (Join-Path $goc 'tools.json') -Raw -Encoding UTF8 | ConvertFrom-Json | ForEach-Object { $_ }) } catch { }
+foreach ($l in @(Get-ChildItem (Join-Path $goc '..\tools') -Filter *.lsp -ErrorAction SilentlyContinue)) {
+  if ($l.BaseName -ne 'TienDo' -and -not ($script:tool | Where-Object { $_.lenh -eq $l.BaseName })) {
+    $script:tool += [pscustomobject]@{ lenh = $l.BaseName.ToUpper(); nhom = 'KHÁC'; ten = $l.BaseName; mota = ''; icon = '•' }
+  }
+}
+$ban = ''
+try { $ban = @(Get-Content (Join-Path $goc '..\capnhat.txt'))[0] } catch { }
+
 $f = New-Object System.Windows.Forms.Form
-$f.Text = 'Claude đang làm'
+$f.Text = 'BoToolCAD'
 $f.FormBorderStyle = 'SizableToolWindow'
 $f.TopMost = $true
 $f.StartPosition = 'Manual'
 $f.BackColor = Mau '#ffffff'
-$f.Size = New-Object System.Drawing.Size(320, 680)
+$f.Size = New-Object System.Drawing.Size([int](360 * $script:tl), [int](760 * $script:tl))
 $f.Location = New-Object System.Drawing.Point(60, 170)
 $f.AutoScroll = $true
 $f.GetType().GetProperty('DoubleBuffered', [Reflection.BindingFlags]'Instance,NonPublic').SetValue($f, $true, $null)
@@ -87,7 +106,7 @@ $f.GetType().GetProperty('DoubleBuffered', [Reflection.BindingFlags]'Instance,No
 # bám mép trái cửa sổ AutoCAD; nhớ khoảng lệch (ngang, dọc) và cỡ mà người dùng kéo
 $luu = Join-Path $env:APPDATA 'BoToolCAD'
 [void](New-Item -ItemType Directory -Force $luu)
-$viTri = Join-Path $luu 'tiendo-vitri.txt'
+$viTri = Join-Path $luu 'bang-vitri.txt'
 $script:lech = @(60, 190, 360, 760)
 if (Test-Path $viTri) { $p = @((Get-Content $viTri) -split ',' | ForEach-Object { [int]$_ }); if ($p.Count -eq 4) { $script:lech = $p } }
 $script:dangKeo = $false
@@ -101,28 +120,52 @@ function Bam-Cad {
   [void][BT.Win]::ShowWindow($f.Handle, $(if ($hien) { 8 } else { 0 }))   # 8 = hiện mà không giành chuột phím
   if (-not $hien) { return }
   $r = Khung-Cad
-  $cao = [math]::Min($script:lech[3], [math]::Max(240, $r.B - $r.T - $script:lech[1] - 60))
-  $moiKhung = New-Object System.Drawing.Rectangle(($r.L + $script:lech[0]), ($r.T + $script:lech[1]), $script:lech[2], $cao)
+  $t = $script:tl
+  $cao = [int][math]::Min($script:lech[3] * $t, [math]::Max(240, $r.B - $r.T - $script:lech[1] * $t - 60))
+  $moiKhung = New-Object System.Drawing.Rectangle([int]($r.L + $script:lech[0] * $t), [int]($r.T + $script:lech[1] * $t), [int]($script:lech[2] * $t), $cao)
   if ($f.Bounds -ne $moiKhung) { $f.Bounds = $moiKhung }
 }
 $f.Add_ResizeBegin({ $script:dangKeo = $true })
 $f.Add_ResizeEnd({
   $script:dangKeo = $false
   if ($acad -ne [IntPtr]::Zero) { $r = Khung-Cad; $b = $f.Bounds
-    $script:lech = @(($b.X - $r.L), ($b.Y - $r.T), $b.Width, $b.Height)
+    $t = $script:tl; $script:lech = @([int](($b.X - $r.L) / $t), [int](($b.Y - $r.T) / $t), [int]($b.Width / $t), [int]($b.Height / $t))
     Set-Content $viTri ($script:lech -join ',') }
 })
 
+function Chay-Lenh($lenh) {
+  try {
+    $app = [Runtime.InteropServices.Marshal]::GetActiveObject('AutoCAD.Application')
+    $chuoi = "$([char]27)$([char]27)$lenh "
+    try { $app.ActiveDocument.PostCommand($chuoi) } catch { $app.ActiveDocument.SendCommand($chuoi) }
+    if ($acad -ne [IntPtr]::Zero) { [void][BT.Win]::SetForegroundWindow($acad) }
+  } catch { [void][System.Windows.Forms.MessageBox]::Show("AutoCAD đang bận, đóng hộp thoại đang mở rồi bấm lại.") }
+}
+
+$tim_o = New-Object System.Windows.Forms.TextBox
+$tim_o.BorderStyle = 'None'
+$tim_o.BackColor = Mau '#f1f3f4'
+$tim_o.Font = New-Object System.Drawing.Font('Segoe UI', 10)
+$f.Controls.Add($tim_o)
+$tim_o.Add_HandleCreated({ [void][BT.Win]::SendMessage($tim_o.Handle, 0x1501, [IntPtr]1, 'Tìm tool...') })
+$tim_o.Add_TextChanged({ $f.Invalidate() })
+
+$script:tab = 'tool'
+$script:vung = @()
 $script:ds = @()
 $f.Add_Paint({
   param($s, $e)
   $g = $e.Graphics
   $g.TranslateTransform(0, $f.AutoScrollPosition.Y)
-  $rong = $f.ClientSize.Width - 32
+  $g.ScaleTransform($script:tl, $script:tl)
+  $toanBo = $f.ClientSize.Width / $script:tl
+  $rong = $toanBo - 32
   $script:y = 14
+  $script:vung = @()
   $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
   function Viet($t, $coChu, $dam, $mau, $x = 16, $sau = 4) {
     $font = Chu $coChu $dam
+    if ($t -ceq '✓' -or $t -ceq '○') { $font.Dispose(); $font = New-Object System.Drawing.Font('Segoe UI Symbol', [single]($coChu * 96 / 72), [System.Drawing.FontStyle]::Regular, [System.Drawing.GraphicsUnit]::Pixel) }   # Montserrat không có 2 dấu này
     $rongChu = [int]($rong - ($x - 16))
     $h = [int][math]::Ceiling($g.MeasureString([string]$t, $font, $rongChu).Height)
     $but = New-Object System.Drawing.SolidBrush (Mau $mau)
@@ -140,13 +183,73 @@ $f.Add_Paint({
     $but = New-Object System.Drawing.SolidBrush (Mau $mau)
     $g.FillRectangle($but, $x, $y, $w, $h); $but.Dispose()
   }
+  function Bo($mau, $x, $y, $w, $h, $bk) {
+    $d = 2 * $bk
+    $duong = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $duong.AddArc($x, $y, $d, $d, 180, 90); $duong.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
+    $duong.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90); $duong.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
+    $duong.CloseFigure()
+    $but = New-Object System.Drawing.SolidBrush (Mau $mau)
+    $g.SmoothingMode = 'AntiAlias'; $g.FillPath($but, $duong); $but.Dispose(); $duong.Dispose()
+  }
+  function Vung($x, $y, $w, $h, $viec) { $script:vung += , @((New-Object System.Drawing.RectangleF($x, $y, $w, $h)), $viec) }
+
+  Viet 'Bộ Tool AutoCAD' 18 $false '#111111' 16 10
+  Bo '#f1f3f4' 16 $script:y $rong 36 9
+  $nua = ($rong - 6) / 2
+  $i = 0
+  foreach ($th in @(@('tool', 'Tool'), @('td', 'Tiến độ'))) {
+    $xTab = 19 + $i * $nua
+    if ($script:tab -eq $th[0]) { Bo '#ffffff' $xTab ($script:y + 3) $nua 30 7 }
+    $yGiu = $script:y; $script:y += 9
+    Viet $th[1] 10 $true $(if ($script:tab -eq $th[0]) { '#111111' } else { '#5f6368' }) ($xTab + $nua / 2 - $(if ($i) { 28 } else { 16 })) 0
+    $script:y = $yGiu
+    Vung $xTab $script:y $nua 36 "tab:$($th[0])"
+    $i++
+  }
+  $script:y += 46
+
+  if ($script:tab -eq 'tool') {
+    Bo '#f1f3f4' 16 $script:y $rong 36 9
+    $cho = New-Object System.Drawing.Point([int](28 * $script:tl), [int](($script:y + 9) * $script:tl + $f.AutoScrollPosition.Y))
+    if ($tim_o.Location -ne $cho) { $tim_o.Location = $cho }
+    $tim_o.Width = [int](($rong - 24) * $script:tl)
+    $script:y += 40
+    $loc = $tim_o.Text.Trim()
+    $ds = @($script:tool | Where-Object { -not $loc -or "$($_.ten) $($_.mota) $($_.lenh)".IndexOf($loc, [StringComparison]::CurrentCultureIgnoreCase) -ge 0 })
+    $nhom = ''
+    foreach ($t in $ds) {
+      if ($t.nhom -ne $nhom) { $nhom = $t.nhom; $script:y += 14; Viet $nhom 8.5 $true '#80868b' 16 2 }
+      $dau = $script:y
+      $cao = (Cao $t.ten 11 $true 68) + 22
+      if ($t.mota) { $cao += (Cao $t.mota 9.5 $false 68) + 2 }
+      $cao = [math]::Max($cao, 60)
+      Bo '#eef5fd' 16 ($dau + 11) 40 40 9
+      $script:y = $dau + 22; Viet $t.icon 11 $true '#0b63ce' 26 0
+      $script:y = $dau + 11; Viet $t.ten 11 $true '#111111' 68 2
+      if ($t.mota) { Viet $t.mota 9.5 $false '#5f6368' 68 0 }
+      $script:y = $dau + $cao
+      To '#eceff1' 16 $script:y $rong 1
+      Vung 16 $dau $rong $cao "lenh:$($t.lenh)"
+    }
+    $day = $f.ClientSize.Height / $script:tl - 56
+    $script:y = [math]::Max($script:y + 20, $(if ($loc) { $script:y + 20 } else { $day }))
+    To '#e5e7eb' 0 $script:y $toanBo 1
+    Bo '#0b63ce' ($toanBo - 116) ($script:y + 11) 100 32 16
+    $yChan = $script:y
+    $script:y = $yChan + 18; Viet "Bản $ban" 9 $false '#80868b' 16 0
+    $script:y = $yChan + 19; Viet 'Cập nhật' 9.5 $true '#ffffff' ($toanBo - 99) 0
+    Vung ($toanBo - 116) ($yChan + 11) 100 32 'lenh:BTCAPNHAT'
+    $f.AutoScrollMinSize = New-Object System.Drawing.Size(0, [int](($yChan + 54) * $script:tl))
+    return
+  }
+  $script:y += 6
   if (-not $script:ds.Count) { Viet 'Chưa có việc nào được ghi.' 11 $false '#111111'; return }
   $v = $script:ds[0]
   $buoc = @($v.buoc)
   $xong = @($buoc | Where-Object tt -eq 'xong').Count
   $pt = if ($buoc.Count) { [int][math]::Floor(100 * $xong / $buoc.Count) } else { 0 }
   $phut = [int]((Get-Date) - $v.luc).TotalMinutes
-  $toanBo = $f.ClientSize.Width
   Viet 'VIỆC ĐANG LÀM' 8.5 $false '#80868b' 16 2
   Viet $v.viec 16 $false '#111111' 16 4
   if ($v.mota) { Viet $v.mota 9.5 $false '#5f6368' 16 8 }
@@ -202,15 +305,38 @@ $f.Add_Paint({
       Viet "$($k.viec): xong $x/$n bước" 9 $false '#5f6368'
     }
   }
-  $f.AutoScrollMinSize = New-Object System.Drawing.Size(0, ($script:y + 10))
+  $f.AutoScrollMinSize = New-Object System.Drawing.Size(0, [int](($script:y + 10) * $script:tl))
+})
+$f.Add_MouseClick({
+  param($s, $e)
+  $diem = New-Object System.Drawing.PointF(($e.X / $script:tl), (($e.Y - $f.AutoScrollPosition.Y) / $script:tl))
+  foreach ($v in $script:vung) {
+    if (-not $v[0].Contains($diem)) { continue }
+    $loai, $gt = $v[1] -split ':', 2
+    if ($loai -eq 'tab') { $script:tab = $gt; $tim_o.Visible = ($gt -eq 'tool'); $f.AutoScrollPosition = New-Object System.Drawing.Point(0, 0); $f.Invalidate() }
+    else { Chay-Lenh $gt }
+    break
+  }
 })
 $f.Add_Resize({ $f.Invalidate() })
 $f.Add_Scroll({ $f.Invalidate() })
 $f.Add_MouseWheel({ $f.Invalidate() })
 $dongHo = New-Object System.Windows.Forms.Timer
 $dongHo.Interval = 3000
-$dongHo.Add_Tick({ $script:ds = @(Doc-Viec); $f.Invalidate() })
+$tep = $PSCommandPath
+$script:moc = (Get-Item $tep).LastWriteTimeUtc
+$dongHo.Add_Tick({
+  $script:ds = @(Doc-Viec); $f.Invalidate()
+  $nay = (Get-Item $tep -ErrorAction SilentlyContinue).LastWriteTimeUtc
+  if ($nay -and $nay -ne $script:moc) {   # vừa cập nhật: mở bản mới
+    $khoa.ReleaseMutex()
+    Start-Process powershell.exe -WindowStyle Hidden -ArgumentList "-NoProfile -STA -ExecutionPolicy RemoteSigned -File `"$tep`" -Cua $([long]$acad)"
+    $f.Close()
+  }
+})
 $script:ds = @(Doc-Viec)
+# đang có việc chạy thì mở tab Tiến độ, không thì tab Tool
+if ($script:ds.Count -and ((Get-Date) - $script:ds[0].luc).TotalMinutes -lt 10 -and @($script:ds[0].buoc | Where-Object tt -ne 'xong').Count) { $script:tab = 'td'; $tim_o.Visible = $false }
 $dongHo.Start()
 $bam = New-Object System.Windows.Forms.Timer
 $bam.Interval = 400
@@ -223,5 +349,5 @@ $tim.Start()
 [System.Windows.Forms.Application]::Run($f)
 } catch {
   Add-Type -AssemblyName System.Windows.Forms
-  [void][System.Windows.Forms.MessageBox]::Show("Bảng tiến độ bị lỗi, chụp hộp này gửi Claude:`r`n$($_ | Out-String)")
+  [void][System.Windows.Forms.MessageBox]::Show("Bảng BoToolCAD bị lỗi, chụp hộp này gửi Claude:`r`n$($_ | Out-String)")
 }
