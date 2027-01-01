@@ -1,4 +1,4 @@
-;;; BoToolCAD v1.0.0 (26.12.2026) - khung cua bo tool AutoCAD.
+;;; BoToolCAD v1.1.0 (01.01.2027) - khung cua bo tool AutoCAD.
 ;;; Lenh: BT (hoac BOTOOLCAD) mo bang tool. Moi tool nam trong thu muc tools va tu ghi ten vao *bt-tools*.
 (vl-load-com)
 
@@ -11,7 +11,7 @@
   (if f
     (progn
       (foreach line
-        '("bt : dialog { label = \"BoToolCAD 1.0.0\";"
+        '("bt : dialog { label = \"BoToolCAD 1.1.0\";"
           "  : list_box { key = \"ds\"; label = \"Chon tool roi bam OK (hoac bam dup)\"; width = 60; height = 14; allow_accept = true; }"
           "  ok_cancel;"
           "}")

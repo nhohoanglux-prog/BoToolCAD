@@ -2,7 +2,7 @@
 """Tạo PackageContents.xml từ Contents/tools/*.lsp rồi gói BoToolCAD.zip. Chạy: python3 dong_goi.py [thư_mục_xuất]
 Thêm tool: bỏ file .lsp vào BoToolCAD.bundle/Contents/tools (có khối ghi tên vào *bt-tools* như CoDim.lsp), tăng VER, chạy lại."""
 import os, re, sys, glob, zipfile
-VER = '1.0.0'
+VER = '1.1.0'
 d = os.path.dirname(os.path.abspath(__file__)); b = os.path.join(d, 'BoToolCAD.bundle')
 tools = sorted(os.path.basename(p) for p in glob.glob(os.path.join(b, 'Contents', 'tools', '*.lsp')))
 assert tools, 'không có tool'
