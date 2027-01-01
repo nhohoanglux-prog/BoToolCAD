@@ -1,0 +1,4 @@
+[
+ {"lenh":"CODIM","nhom":"KÍCH THƯỚC","ten":"Đổi cỡ dim","mota":"Quét chọn dim rồi đổi cỡ chữ, mũi tên. Số đo giữ nguyên.","icon":"↔"},
+ {"lenh":"VNIUNI","nhom":"CHỮ","ten":"Sửa chữ lỗi font","mota":"Đổi chữ VNI bị lỗi sang chữ Unicode, phông Arial.","icon":"Aa"}
+]

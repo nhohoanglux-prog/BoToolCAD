@@ -10,3 +10,4 @@
 - BoToolCAD v1.3.0, TienDo v1.0: bảng tiến độ tự mở cùng AutoCAD, bám mép trái cửa sổ CAD, nút BTTIENDO. CHƯA chạy trên AutoCAD thật.
 - BoToolCAD v1.4.0, TienDo v1.1: bảng tiến độ nền trắng, mỗi bước có tiêu đề và chú thích.
 - BoToolCAD v1.4.1: bảng tiến độ đọc thêm thư mục _claude\bang-tien-do.
+- BoToolCAD v1.5.0: bảng gộp tab Tool và tab Tiến độ; hết mờ trên màn hình phóng to; sửa nút Cập nhật (ADODB.Stream Open); nút BT mở bảng mới.
